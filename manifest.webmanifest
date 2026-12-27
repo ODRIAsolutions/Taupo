@@ -1,0 +1,2 @@
+{"id":"/Taupo/","name":"Taupō camping weather","short_name":"Taupō camping","description":"The full weather forecast for camping in Taupō, day by day, with day rides in Rotorua","lang":"en-NZ","start_url":"./","scope":"./","display":"standalone","background_color":"#0b6fd0","theme_color":"#0b6fd0",
+ "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
