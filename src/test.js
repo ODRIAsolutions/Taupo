@@ -1,5 +1,5 @@
 // node src/test.js: checks the forecast summaries against hand-worked cases
-const fs=require('fs'),assert=require('assert'),c=new Function(fs.readFileSync(__dirname+'/core.js','utf8')+';return{daysIn,world,rainT,windT,P,H,D,tm}')();
+const fs=require('fs'),assert=require('assert'),c=new Function(fs.readFileSync(__dirname+'/core.js','utf8')+';return{blend,daysIn,world,rainT,windT,P,H,D,tm}')();
 const t=c.P('2027-02-10T00:00'),mk=(f,stay)=>{const R=[];for(let i=-24;i<336;i++){const r={t:t+i*c.H,temp:i%24===4?11:i%24===15?24:18,feel:14,r1:0,r2:0,rain:0,chance:10,code:1,cloud:25,w1:8,w2:8,wind:8,wdir:270,gust:15,uv:6};f?.(r,i);R.push(r)}return c.world({taupo:R,rotorua:R},t+c.H,stay)};
 const eq=(n,a,b)=>{assert.deepStrictEqual(a,b,n);console.log('ok',n)};
 eq('twelve days ahead',mk().length,12);
@@ -14,3 +14,5 @@ const w=mk(null,[t+c.D,t+3*c.D]);eq('camping days and one either side, nights on
 eq('no data',c.world({taupo:[],rotorua:[]},t).map(x=>x.c),[null]);
 const dd=(h,n)=>c.daysIn(h,c.P(n+'T12:00'))?.map(x=>new Date(x).toISOString().slice(0,10)).join(' ')??null;
 eq('days in a link',[dd('#feb10-14','2027-02-01'),dd('#feb10-14','2026-12-20'),dd('#jan30-feb2','2027-02-01'),dd('#feb10-14','2027-02-16'),dd('#all','2027-02-01'),dd('#feb14-10','2027-02-01')],['2027-02-10 2027-02-14','2027-02-10 2027-02-14','2027-01-30 2027-02-02','2027-02-10 2027-02-14',null,null]);
+const hr=(n,v)=>[...Array(n).keys()].map(i=>({t:t+i*c.H,temp:v})),bl=c.blend({rows:{taupo:hr(96,1),rotorua:hr(96,1)}},{rows:{taupo:hr(60,2).slice(5),rotorua:hr(60,2).slice(5)}});
+eq('backup for days it covers, main for the rest',[bl.rows.taupo.length,bl.rows.taupo[0].temp,bl.rows.taupo[10].temp,bl.rows.taupo[47].temp,bl.rows.taupo[50].temp,bl.days.length],[96,1,2,2,1,2]);

@@ -49,6 +49,10 @@ function readMet(j){const s=j.properties.timeseries.map(x=>({t:nz(x.time),d:x.da
   for(let k=0;k<n;k++){const f=k/n,mix=x=>a.d[x]==null||b.d[x]==null?a.d[x]??null:a.d[x]+(b.d[x]-a.d[x])*f,w=mix('wind_speed')*3.6,temp=mix('air_temperature'),rain=r==null?null:r/(q===a.n?1:Math.max(n,6));
    o.push({t:a.t+k*H,temp,lo:temp,feel:mix('apparent_air_temperature'),r1:rain,r2:null,rain,chance:null,code:SYM(q?.summary?.symbol_code),cloud:mix('cloud_area_fraction'),w1:w,w2:null,wind:w,wdir:(f<.5?a:b).d.wind_from_direction,gust:w*1.5,uv:a.d.ultraviolet_index_clear_sky??null})}});return o}
 
+// The backup for each day it covers to midnight, and the main forecast for every other hour. days lists the backup's days.
+function blend(main,backup){const rows={};let days=null;for(const p in PLACE){const B=backup.rows[p],full=new Set(B.filter(r=>r.t%D===23*H).map(r=>r.t-23*H)),use=B.filter(r=>full.has(Math.floor(r.t/D)*D)),has=new Set(use.map(r=>r.t));
+ rows[p]=[...main.rows[p].filter(r=>!has.has(r.t)),...use].sort((a,b)=>a.t-b.t);days??=[...full]}return{at:backup.at,src:'met',rows,days}}
+
 // ---- The forecast, summed up for any stretch of hours ----
 function world(rowsBy,N,stay){
  const by={};for(const p in PLACE){by[p]={};(rowsBy[p]||[]).forEach(r=>by[p][r.t]=r)}

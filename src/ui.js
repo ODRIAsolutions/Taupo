@@ -1,11 +1,13 @@
 const $=i=>document.getElementById(i),KEY='taupo-1',now=()=>nz(Date.now()),T0=()=>Math.floor(now()/D)*D;
-let fc=JSON.parse($('snap').textContent),isLive=false,DAYS=[],STAY=null;
-try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&c.at>fc.at&&c.rows?.taupo&&c.rows?.rotorua)fc=c}catch{}
+// main: the full forecast (Open-Meteo), as last loaded on this phone or saved in this page. backup: MET Norway, shorter.
+let main=JSON.parse($('snap').textContent),backup=null,fc=main,state='loading',DAYS=[],STAY=null;
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},kept=k=>{try{const c=JSON.parse(localStorage.getItem(k));return c&&c.rows?.taupo&&c.rows?.rotorua?c:null}catch{return null}};
+{const c=kept(KEY);if(c&&c.src==='om'&&c.at>main.at)main={...c,own:true};const b=kept('taupo-backup');if(b)backup=b}
 // Days named in the link are remembered on this phone, for the home screen. #all goes back to the days ahead.
 function readLink(){let h=location.hash;try{if(h==='#all')localStorage.removeItem('taupo-days');else if(daysIn(h,now()))localStorage.setItem('taupo-days',h);else h=localStorage.getItem('taupo-days')}catch{}STAY=daysIn(h,now());
  // An iPhone saves the manifest's plain address, so drop it there and the full link is saved instead
  if(STAY&&'standalone'in navigator)document.querySelector('link[rel=manifest]')?.remove()}
-const build=()=>{DAYS=world(fc.rows,now(),STAY)};
+const build=()=>{fc=state==='backup'?blend(main,backup):main;DAYS=world(fc.rows,now(),STAY)};
 const wx=x=>x==null?'No forecast':x>=95?'Thunder':x>=80?'Showers':x>=61?'Rain':x>=51?'Light rain':x>=45?'Fog':x>=3?'Cloudy':x>=2?'Part cloud':x>=1?'Mostly fine':'Fine';
 const CLD='<path d="M7 19h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 10.6 4.2 4.2 0 0 0 7 19Z"/>',CLR='<path d="M7 15h10a3.6 3.6 0 0 0 .5-7.15A5 5 0 0 0 7.9 7.4 3.8 3.8 0 0 0 7 15Z"/>';
 const ICON={sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>',part:'<path d="M9 2v1.8M3.3 4.3l1.3 1.3M1.5 10h1.8M14.7 4.3l-1.3 1.3M5.2 11.2A4 4 0 1 1 12.6 8"/><path d="M9 20h8.5a3.5 3.5 0 0 0 .4-6.97A4.8 4.8 0 0 0 8.8 12.7 3.7 3.7 0 0 0 9 20Z"/>',cloud:CLD,rain:CLR+'<path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3"/>',storm:CLR+'<path d="M12.8 15.5l-2.3 3.4h3l-2 3.4"/>',fog:CLR+'<path d="M5 18.3h14M7.5 21.3h9"/>'};
@@ -14,7 +16,8 @@ const dayName=d=>d.t0===T0()?'Today':fmt(d.t0,{weekday:'short'})+' '+fmt(d.t0,{d
 const cell=(a,b)=>`<td><b>${a}</b>${b?`<small>${b}</small>`:''}</td>`,none=n=>'<td>–</td>'.repeat(n),row=(cls,h,cells)=>`<tr class="${cls}"><th scope="row">${h}</th>${cells}</tr>`,head=(...h)=>`<tr>${h.map(x=>`<th scope="col">${x}</th>`).join('')}</tr>`;
 const range=c=>Math.round(c.low)===Math.round(c.temp)?deg(c.temp):`${Math.round(c.low)}–${deg(c.temp)}`,chance=c=>c.chance==null?'':c.chance+'%',gust=c=>c.gust==null?'':'gusts '+Math.round(c.gust),uv=c=>c.uv==null?'':'UV '+Math.round(c.uv);
 function draw(){
- $('src').textContent=isLive?'Live, updated '+tm(fc.at):'Not live: forecast from '+fmt(fc.at,{day:'numeric',month:'short'})+', '+tm(fc.at);
+ const when=t=>(Math.floor(t/D)*D===T0()?'':fmt(t,{day:'numeric',month:'short'})+', ')+tm(t),old=DAYS.filter(d=>fc.days&&d.c&&d.t0>=T0()&&!fc.days.includes(d.t0)),from=old.length?`${dayName(old[0])}${old.length>1?' to '+dayName(old.at(-1)):''} from the main forecast at ${when(main.at)}`:'';
+ $('src').textContent=state==='live'?'Live, updated '+when(main.at):state==='backup'?`Backup forecast, updated ${when(backup.at)}${from?'. '+from:''}`:state==='saved'?`Latest not available. Forecast from ${when(main.at)}`:`Forecast from ${when(main.at)}, checking for the latest`;
  const N=now(),past=d=>d.t0+D<=N?'past':'';
  // Every day at a glance
  $('week').innerHTML=head('Day','','Temp','Rain, mm','Wind, km/h','Sun')+DAYS.map((d,i)=>{const c=d.c;return row(past(d)+(d.t0===T0()?' today':''),`<a href="#d${i}" data-i="${i}"><b>${dayName(d)}</b><small>${c?wx(c.sky):'No forecast yet'}</small></a>`,c?`<td>${icon(c.sky)}</td>`+cell(range(c))+cell(rainT(c.rain),chance(c))+cell(windT(c.wind),gust(c))+cell(d.sun==null?'–':Math.round(d.sun)+' h',uv(c)):none(5))}).join('');
@@ -28,7 +31,7 @@ function draw(){
  // Nights, then Rotorua in riding hours
  $('nights').innerHTML=head('Night','Low','Rain, mm','Gusts','By morning')+DAYS.filter(d=>d.night&&(STAY||d.night.c)).map(d=>{const{c,morning:m}=d.night;return row(d.t0+NIGHT[1]*H<=N?'past':'',d.t0===T0()?'Tonight':dayName(d),c?cell(deg(c.low),'feels '+deg(c.feel))+cell(rainT(c.rain),chance(c))+cell(c.gust==null?'–':Math.round(c.gust),dn(c.wdir))+cell(m?m.rain[1]<.2?'Dry':rainT(m.rain)+' mm':'–',m?wx(m.sky):''):none(4))}).join('');
  $('rot').innerHTML=head('Day','','Temp','Rain, mm','Wind, km/h','UV')+DAYS.map(d=>{const c=d.rotorua;return row(d.t0+DAYRIDE[1]*H<=N?'past':'',dayName(d),c?`<td>${icon(c.sky)}<small>${wx(c.sky)}</small></td>`+cell(range(c))+cell(rainT(c.rain),chance(c))+cell(windT(c.wind),gust(c))+cell(c.uv==null?'–':Math.round(c.uv)):none(5))}).join('');
- $('prov').textContent=(isLive?'Live now. ':'This copy could not reach live data, so it is showing a saved forecast. ')+(fc.src==='met'?'Weather is from MET Norway, which gives no gusts here, so gusts are the average wind plus 50%.':'Weather is the GFS and ECMWF forecasts from Open-Meteo.')}
+ $('prov').textContent=state==='backup'?`The main forecast could not be reached, so this is the backup from MET Norway. It covers about 9 days and gives no gusts, so gusts are the average wind plus 50%.${from?' '+from+'.':''}`:'Weather is the GFS and ECMWF forecasts from Open-Meteo.'+(state==='saved'?' The latest could not be reached, so this is the last one saved.':'')}
 // Daily bars. lo draws the lower forecast solid inside an outline of the higher one; top draws a gust mark, with the wind figure above the bar.
 function bars(id,f,least,lab){const el=$(id),W=el.clientWidth,h=150,b=h-24;if(!W)return;const V=DAYS.map(f),mx=Math.max(least,...V.map(q=>q?Math.max(q.hi,q.top||0):0)),Y=x=>b-x/mx*(b-20),cw=W/DAYS.length,bw=Math.min(34,cw*.6);el.setAttribute('viewBox',`0 0 ${W} ${h}`);
  el.innerHTML=`<line x2="${W}" y1="${b}" y2="${b}" stroke="var(--rule)"/>`+DAYS.map((x,i)=>{const q=V[i],cx=cw*(i+.5),t=(y,s,c='')=>`<text class="${c}" text-anchor="middle" x="${cx}" y="${y}">${s}</text>`;
@@ -40,20 +43,22 @@ $('week').onclick=e=>{const a=e.target.closest('tr')?.querySelector('a');if(!a)r
 // The days shown, plus the small hours after the last night. The forecast reaches 15 days past today, so a later day waits.
 const iso=t=>new Date(t).toISOString().slice(0,10),dates=()=>STAY&&STAY[0]-D<=T0()+14*D?`start_date=${iso(STAY[0]-D)}&end_date=${iso(Math.min(STAY[1]+2*D,T0()+14*D))}`:`past_days=1&forecast_days=${AHEAD+1}`;
 let busy=false;
-async function load(){if(busy)return;busy=true;
- try{const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}},ps=Object.entries(PLACE),each=k=>ps.map(p=>p[1][k]).join(',');
-  let src='om',rows;
-  // Yesterday is included for rain already on the trails
-  try{const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${each('lat')}&longitude=${each('lon')}&timezone=Pacific%2FAuckland&${dates()}&wind_speed_unit=kmh&models=${MODELS}&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index`);rows=j.map(readOpenMeteo)}
-  catch{src='met';rows=(await Promise.all(ps.map(([,p])=>get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${p.lat}&lon=${p.lon}`)))).map(readMet)}
-  fc={at:now(),src,rows:Object.fromEntries(ps.map(([k],i)=>[k,rows[i]]))};isLive=true;try{localStorage.setItem(KEY,JSON.stringify(fc))}catch{}
- }catch{isLive=false}
+const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Object.assign(Error(r.status),{status:r.status});return await r.json()}finally{clearTimeout(t)}};
+const PS=Object.entries(PLACE),each=k=>PS.map(p=>p[1][k]).join(','),pack=(src,rows)=>({at:now(),src,rows:Object.fromEntries(PS.map(([k],i)=>[k,rows[i]]))});
+const getMain=()=>get(`https://api.open-meteo.com/v1/forecast?latitude=${each('lat')}&longitude=${each('lon')}&timezone=Pacific%2FAuckland&${dates()}&wind_speed_unit=kmh&models=${MODELS}&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index`);
+// The main source limits calls per internet address, and phones on one mobile network can share an address.
+// So: reuse a forecast under 30 minutes old, try once more after a dropped connection, keep the last full
+// forecast for 12 hours, and only then use the backup, with later days still filled from the main one.
+async function load(force){if(busy)return;busy=true;
+ if(!force&&main.own&&now()-main.at<H/2)state='live';
+ else try{const j=await getMain().catch(async e=>{if(e.status)throw e;await new Promise(r=>setTimeout(r,1500));return getMain()});main={...pack('om',j.map(readOpenMeteo)),own:true};state='live';keep(KEY,main)}
+ catch{state='saved';if(now()-main.at>12*H){try{if(!backup||now()-backup.at>H){backup=pack('met',(await Promise.all(PS.map(([,p])=>get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${p.lat}&lon=${p.lon}`)))).map(readMet));keep('taupo-backup',backup)}}catch{}if(backup&&backup.at>main.at)state='backup'}}
  busy=false;build();draw()}
 // Swap in a new version of this page as soon as there is one. Tried once per version, so it cannot loop.
 async function fresh(){try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim(),mine=document.querySelector('meta[name=version]').content;
  if(!/^[0-9a-f]{12}$/.test(v)||v===mine||sessionStorage.getItem('taupo-v')===v)return;sessionStorage.setItem('taupo-v',v);await(await fetch(location.pathname+location.search,{cache:'reload'})).text();location.reload()}catch{}}
 readLink();build();draw();load();fresh();
-addEventListener('hashchange',()=>{readLink();build();draw();load()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){build();draw();fresh();if(!isLive||now()-fc.at>H)load()}});
-setInterval(()=>{if(isLive&&now()-fc.at>2*H)load();else{build();draw()}},6e5);
+addEventListener('hashchange',()=>{readLink();build();draw();load(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){build();draw();fresh();if(state!=='live'||now()-main.at>H)load()}});
+setInterval(()=>{if(state!=='live'||now()-main.at>2*H)load();else{build();draw()}},9e5);
 let rw=0;const ro=new ResizeObserver(()=>{const w=$('cr').clientWidth;if(w!==rw){rw=w;draw()}});ro.observe(document.body);
