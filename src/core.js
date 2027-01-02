@@ -74,6 +74,6 @@ function world(rowsBy,N,stay){
    // Hours of sun, from cloud cover: the forecasts' own sunshine totals stay high on fully cloudy days
    sun:light.length>=10?sum(light.map(r=>1-r.cloud/100)):null,
    parts:PARTS.map(([name,a,b])=>({name,b:t0+b*H,c:at('taupo',[a,b])})),
-   hours:rows('taupo',t0+6*H,t0+23*H),night:stay&&(t0<stay[0]||t0>=stay[1])?null:{c:at('taupo',NIGHT),morning:at('taupo',[30,34])},rotorua:at('rotorua',DAYRIDE)}}
+   hours:rows('taupo',t0+6*H,t0+30*H),night:stay&&(t0<stay[0]||t0>=stay[1])?null:{c:at('taupo',NIGHT),morning:at('taupo',[30,34])},rotorua:at('rotorua',DAYRIDE)}}
  const days=[],t0=Math.floor(N/D)*D;for(let t=stay?stay[0]-D:t0;t<=(stay?stay[1]+D:t0+(AHEAD-1)*D);t+=D)days.push(day(t));
  return stay?days:days.slice(0,Math.max(1,days.findLastIndex(d=>d.c)+1))}

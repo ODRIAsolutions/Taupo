@@ -19,3 +19,4 @@ eq('backup for days it covers, main for the rest',[bl.rows.taupo.length,bl.rows.
 eq('a little drizzle on a sunny day is not showers',mk((q,i)=>{if(i===9||i===10)q.r2=q.rain=.3,q.code=51})[0].c.sky,1);
 eq('2 mm in the day is showers',mk((q,i)=>{if(i===9||i===10)q.r1=q.r2=q.rain=1,q.code=61})[0].c.sky,80);
 const nt=mk((q,i)=>{if(i===26)q.r1=q.r2=q.rain=9});eq('rain at 2 am counts once, with the evening before',[c.rainT(nt[0].c.rain),c.rainT(nt[1].c.rain)],['9','0']);
+eq('hours run 6 am to 6 am',[mk()[1].hours.length,c.tm(mk()[1].hours[0].t),c.tm(mk()[1].hours.at(-1).t)],[24,'6 am','5 am']);
