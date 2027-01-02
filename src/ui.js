@@ -18,7 +18,7 @@ const range=c=>Math.round(c.low)===Math.round(c.temp)?deg(c.temp):`${Math.round(
 function draw(){
  const when=t=>(Math.floor(t/D)*D===T0()?'':fmt(t,{day:'numeric',month:'short'})+', ')+tm(t),old=DAYS.filter(d=>fc.days&&d.c&&d.t0>=T0()&&!fc.days.includes(d.t0)),from=old.length?`${dayName(old[0])}${old.length>1?' to '+dayName(old.at(-1)):''} from the main forecast at ${when(main.at)}`:'';
  $('src').textContent=state==='live'?'Live, updated '+when(main.at):state==='backup'?`Backup forecast, updated ${when(backup.at)}${from?'. '+from:''}`:state==='saved'?`Latest not available. Forecast from ${when(main.at)}`:`Forecast from ${when(main.at)}, checking for the latest`;
- const N=now(),past=d=>d.t0+D<=N?'past':'';
+ const N=now(),past=d=>d.t0+30*H<=N?'past':'';
  // Every day at a glance
  $('week').innerHTML=head('Day','','Temp','Rain, mm','Wind, km/h','Sun')+DAYS.map((d,i)=>{const c=d.c;return row(past(d)+(d.t0===T0()?' today':''),`<a href="#d${i}" data-i="${i}"><b>${dayName(d)}</b><small>${c?wx(c.sky):'No forecast yet'}</small></a>`,c?`<td>${icon(c.sky)}</td>`+cell(range(c))+cell(rainT(c.rain),chance(c))+cell(windT(c.wind),gust(c))+cell(d.sun==null?'–':Math.round(d.sun)+' h',uv(c)):none(5))}).join('');
  bars('cr',d=>d.c&&{hi:d.c.rain[1],lo:d.c.rain[0]},10,mm);bars('cw',d=>d.c&&{hi:d.c.wind[1],top:d.c.gust},40,Math.round);

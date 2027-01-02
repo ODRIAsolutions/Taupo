@@ -16,3 +16,6 @@ const dd=(h,n)=>c.daysIn(h,c.P(n+'T12:00'))?.map(x=>new Date(x).toISOString().sl
 eq('days in a link',[dd('#feb10-14','2027-02-01'),dd('#feb10-14','2026-12-20'),dd('#jan30-feb2','2027-02-01'),dd('#feb10-14','2027-02-16'),dd('#all','2027-02-01'),dd('#feb14-10','2027-02-01')],['2027-02-10 2027-02-14','2027-02-10 2027-02-14','2027-01-30 2027-02-02','2027-02-10 2027-02-14',null,null]);
 const hr=(n,v)=>[...Array(n).keys()].map(i=>({t:t+i*c.H,temp:v})),bl=c.blend({rows:{taupo:hr(96,1),rotorua:hr(96,1)}},{rows:{taupo:hr(60,2).slice(5),rotorua:hr(60,2).slice(5)}});
 eq('backup for days it covers, main for the rest',[bl.rows.taupo.length,bl.rows.taupo[0].temp,bl.rows.taupo[10].temp,bl.rows.taupo[47].temp,bl.rows.taupo[50].temp,bl.days.length],[96,1,2,2,1,2]);
+eq('a little drizzle on a sunny day is not showers',mk((q,i)=>{if(i===9||i===10)q.r2=q.rain=.3,q.code=51})[0].c.sky,1);
+eq('2 mm in the day is showers',mk((q,i)=>{if(i===9||i===10)q.r1=q.r2=q.rain=1,q.code=61})[0].c.sky,80);
+const nt=mk((q,i)=>{if(i===26)q.r1=q.r2=q.rain=9});eq('rain at 2 am counts once, with the evening before',[c.rainT(nt[0].c.rain),c.rainT(nt[1].c.rain)],['9','0']);

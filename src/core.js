@@ -59,15 +59,18 @@ function world(rowsBy,N,stay){
  const rows=(p,a,b)=>{const o=[];for(let t=a;t<b;t+=H)if(by[p][t])o.push(by[p][t]);return o},col=(R,k)=>R.map(r=>r[k]).filter(x=>x!=null);
  // Rain is totalled per forecast, then compared, so showers timed differently are not counted twice.
  const total=(R,n)=>{const f=k=>{const a=col(R,k);return a.length>=n*.75?sum(a):null};return pair(f('r1'),f('r2'),GAP.rain)};
- // Rain only names the sky if it matters, otherwise the middle hour by cloud
- function skyOf(R){const s=R.filter(h=>h.code!=null);if(!s.length)return null;const wet=s.filter(h=>h.code>=51),top=max(s.map(h=>h.code));
-  return top>=95||wet.length*2>=s.length?top:sum(wet.map(h=>h.rain||0))>=.5?80:s.map(h=>h.code>=51?3:h.code).sort((x,y)=>x-y)[s.length>>1]}
+ // Rain names the sky only when the two forecasts average at least this much, in mm. Otherwise cloud cover does.
+ function skyOf(R,least=.5){const s=R.filter(h=>h.code!=null);if(!s.length)return null;const top=max(s.map(h=>h.code)),wet=s.filter(h=>h.code>=51).length,each=['r1','r2'].map(k=>col(R,k)).filter(a=>a.length>=R.length*.75).map(sum),cl=col(R,'cloud');
+  if(top>=95||(each.length&&sum(each)/each.length>=least))return top>=95||wet*2>=s.length?top:80;
+  if(s.filter(h=>h.code>=45&&h.code<51).length*2>=s.length)return 45;
+  const c=cl.length?sum(cl)/cl.length:100;return c<15?0:c<40?1:c<75?2:3}
  // null when under three quarters of the hours have a forecast
  const cond=(p,a,b)=>{const R=rows(p,a,b),n=(b-a)/H;if(col(R,'wind').length<n*.75||col(R,'temp').length<n*.75)return null;const rain=total(R,n);if(rain[1]==null)return null;
   const top=R.reduce((x,r)=>(r.wind??-1)>(x.wind??-1)?r:x);
   return{sky:skyOf(R),rain,chance:max(col(R,'chance')),wind:pair(max(col(R,'w1')),max(col(R,'w2')),GAP.wind),wdir:top.wdir,gust:max(col(R,'gust')),temp:max(col(R,'temp')),low:min(col(R,'temp')),feel:min(col(R,'feel')),uv:max(col(R,'uv'))}};
- function day(t0){const s=sun(t0,PLACE.taupo),at=(p,[a,b])=>cond(p,t0+a*H,t0+b*H),all=cond('taupo',t0,t0+D),light=rows('taupo',t0,t0+D).filter(r=>r.t>=s.sr-H/2&&r.t<s.ss-H/2&&r.cloud!=null),mid=at('taupo',[7,20]);
-  return{t0,...s,c:all&&{...all,sky:mid?.sky??all.sky},
+ function day(t0){const s=sun(t0,PLACE.taupo),at=(p,[a,b])=>cond(p,t0+a*H,t0+b*H),all=at('taupo',[6,30]),light=rows('taupo',t0,t0+D).filter(r=>r.t>=s.sr-H/2&&r.t<s.ss-H/2&&r.cloud!=null),mid=skyOf(rows('taupo',t0+7*H,t0+20*H),1);
+  return{t0,...s,// A day runs 6 am to 6 am, so its four parts add up and a night's rain counts once
+   c:all&&{...all,sky:mid??all.sky},
    // Hours of sun, from cloud cover: the forecasts' own sunshine totals stay high on fully cloudy days
    sun:light.length>=10?sum(light.map(r=>1-r.cloud/100)):null,
    parts:PARTS.map(([name,a,b])=>({name,b:t0+b*H,c:at('taupo',[a,b])})),
